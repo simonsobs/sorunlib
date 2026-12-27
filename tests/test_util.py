@@ -218,6 +218,21 @@ def test_create_clients_test_mode_single_smurf():
     assert len(clients['smurf']) == 1
 
 
+@pytest.mark.parametrize("env_config", [None, "./data/missing.yaml"])
+@patch('sorunlib.util.OCSClient', mock_registry_client)
+def test_create_clients_explicit_config(monkeypatch, env_config):
+    """All registry lookups should use the provided file, even without an environment default."""
+    if env_config is None:
+        monkeypatch.delenv("SORUNLIB_CONFIG", raising=False)
+    else:
+        monkeypatch.setenv("SORUNLIB_CONFIG", env_config)
+
+    clients = util.create_clients(sorunlib_config="./data/example_config.yaml", test_mode=True)
+    assert 'acu' in clients
+    assert len(clients['smurf']) == 2
+    assert clients['wiregrid']['labjack'] is not None
+
+
 @patch('sorunlib.util.OCSClient', mock_registry_client)
 def test__create_clients_minimal_config():
     clients = util.create_clients(sorunlib_config='./data/minimal_config.yaml')
