@@ -56,8 +56,7 @@ def check_response(client, response):
     _check_error(client, response)
 
     if not response.session['success']:
-        error = f'Task {op} in Agent {instance} failed to complete " + \
-            "successfully.\n' + str(response)
+        error = f"Task {op} in Agent {instance} failed to complete successfully.\n{response}"
         raise RuntimeError(error)
 
 
