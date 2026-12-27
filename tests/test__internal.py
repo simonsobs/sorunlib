@@ -58,6 +58,18 @@ def test_check_response_raises(client, response):
         check_response(client, response)
 
 
+def test_check_response_failed_task_message():
+    session = create_session('test_op', status='done', success=False)
+    response = OCSReply(ocs.OK, 'task details', session)
+
+    with pytest.raises(RuntimeError) as exc_info:
+        check_response(MockClient(), response)
+
+    summary, details = str(exc_info.value).split('\n', 1)
+    assert summary == "Task test_op in Agent test-id failed to complete successfully."
+    assert response.msg in details
+
+
 @pytest.mark.parametrize("client,response", valid_responses)
 def test_check_response(client, response):
     check_response(client, response)
