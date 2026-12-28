@@ -228,3 +228,39 @@ def test__create_clients_minimal_config():
     assert 'wiregrid' in clients
     for client in clients['wiregrid'].values():
         assert client is None
+
+
+def test_find_active_instances_uses_sorunlib_config(tmp_path):
+    config = tmp_path / "config.yaml"
+    config.write_text("registry: 'other-registry'\n")
+    seen = []
+
+    def recording_client(instance_id, *args, **kwargs):
+        seen.append(instance_id)
+        client = MagicMock()
+        client.main.status = MagicMock(return_value=(None, None, reg_session))
+        return client
+
+    with patch('sorunlib.util.OCSClient', recording_client):
+        instances = util._find_active_instances('SmurfFileEmulator', sorunlib_config=str(config))
+
+    assert 'smurf-file-emulator-5' in instances
+    assert seen == ['other-registry']
+
+
+def test_create_clients_uses_sorunlib_config(tmp_path):
+    config = tmp_path / "config.yaml"
+    config.write_text("registry: 'other-registry'\n")
+    seen = []
+
+    def recording_client(instance_id, *args, **kwargs):
+        seen.append(instance_id)
+        client = MagicMock()
+        client.main.status = MagicMock(return_value=(None, None, reg_session))
+        return client
+
+    with patch('sorunlib.util.OCSClient', recording_client):
+        util.create_clients(sorunlib_config=str(config))
+
+    assert 'other-registry' in seen
+    assert 'registry' not in seen

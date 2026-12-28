@@ -64,20 +64,22 @@ def _find_instances(agent_class, host=None, config=None):
     return instances
 
 
-def _find_active_instances(agent_class):
+def _find_active_instances(agent_class, sorunlib_config=None):
     """Find all instances of an Agent Class currently online, based on the
     Agents known by the registry.
 
     Args:
         agent_class (str): Agent Class name to search for, must match Agent
             Class defined by an OCS Agent (and thus also defined in the SCF.)
+        sorunlib_config (str): Path to sorunlib config file. If None the path
+            from environment variable SORUNLIB_CONFIG is used.
 
     Returns:
         str or list: List of instance-id's matching the given agent_class. If
             the list is of length 1, just return the only instance-id.
 
     """
-    cfg = load_config()
+    cfg = load_config(filename=sorunlib_config)
 
     reg_client = _try_client(cfg['registry'])
     _, _, session = reg_client.main.status()
@@ -136,9 +138,9 @@ def _create_wiregrid_clients(config=None, sorunlib_config=None):
             'labjack' with each value being the corresponding OCSClient.
 
     """
-    actuator = _find_active_instances('WiregridActuatorAgent')
-    encoder = _find_active_instances('WiregridEncoderAgent')
-    kikusui = _find_active_instances('WiregridKikusuiAgent')
+    actuator = _find_active_instances('WiregridActuatorAgent', sorunlib_config)
+    encoder = _find_active_instances('WiregridEncoderAgent', sorunlib_config)
+    kikusui = _find_active_instances('WiregridKikusuiAgent', sorunlib_config)
 
     cfg = load_config(filename=sorunlib_config)
     try:
@@ -154,17 +156,21 @@ def _create_wiregrid_clients(config=None, sorunlib_config=None):
     return clients
 
 
-def _create_stimulator_clients():
+def _create_stimulator_clients(sorunlib_config=None):
     """Create all stimulator related clients.
+
+    Args:
+        sorunlib_config (str): Path to sorunlib config file. If None the path
+            from environment variable SORUNLIB_CONFIG is used.
 
     Returns:
         dict: Dictionary with the keys, 'blh', 'pcr500ma', and 'ds378'
             with each value being the corresponding OCSClient.
 
     """
-    blh_id = _find_active_instances('BLHAgent')
-    pcr500ma_id = _find_active_instances('PCR500MAAgent')
-    ds378_id = _find_active_instances('DS378Agent')
+    blh_id = _find_active_instances('BLHAgent', sorunlib_config)
+    pcr500ma_id = _find_active_instances('PCR500MAAgent', sorunlib_config)
+    ds378_id = _find_active_instances('DS378Agent', sorunlib_config)
 
     clients = {}
 
@@ -212,9 +218,9 @@ def create_clients(config=None, sorunlib_config=None, test_mode=False):
     else:
         smurf_agent_class = 'PysmurfController'
 
-    acu_id = _find_active_instances('ACUAgent')
-    hwp_id = _find_active_instances('HWPSupervisor')
-    smurf_ids = _find_active_instances(smurf_agent_class)
+    acu_id = _find_active_instances('ACUAgent', sorunlib_config)
+    hwp_id = _find_active_instances('HWPSupervisor', sorunlib_config)
+    smurf_ids = _find_active_instances(smurf_agent_class, sorunlib_config)
 
     if acu_id:
         acu_client = _try_client(acu_id)
@@ -235,6 +241,6 @@ def create_clients(config=None, sorunlib_config=None, test_mode=False):
         config=config,
         sorunlib_config=sorunlib_config)
 
-    clients['stimulator'] = _create_stimulator_clients()
+    clients['stimulator'] = _create_stimulator_clients(sorunlib_config)
 
     return clients
